@@ -544,29 +544,53 @@
       setTimeout(() => overlay.classList.add('hidden'), 260);
     }
 
-    function renderGarageDrawer() {
-      const list = document.getElementById('drawer-car-list');
-      list.innerHTML = state.cars.map(car => {
-        const isActive = car.id === state.activeCarId;
-        return `
-          <div onclick="selectCar('${car.id}')" class="p-3.5 rounded-2xl border transition cursor-pointer ${isActive ? 'bg-accent/15 border-accent shadow-sm' : 'bg-bg/70 border-border hover:border-gray-600'}">
-            <div class="flex items-start justify-between gap-2 mb-2">
-              <div>
-                <div class="font-bold text-sm text-white flex items-center gap-1.5">
-                  <span>${car.name}</span>
-                  ${isActive ? '<span class="w-2 h-2 rounded-full bg-accent"></span>' : ''}
-                </div>
-                <div class="text-[11px] text-gray-400">${car.year} • ${car.engine || 'Двигун не вказано'}</div>
-              </div>
-              ${renderUaPlate(car.plate)}
+    fufunction renderGarageDrawer() {
+  const list = document.getElementById('drawer-car-list');
+  const canDelete = state.cars.length > 1;
+  list.innerHTML = state.cars.map(car => {
+    const isActive = car.id === state.activeCarId;
+    return `
+      <div onclick="selectCar('${car.id}')" class="p-3.5 rounded-2xl border transition cursor-pointer ${isActive ? 'bg-accent/15 border-accent shadow-sm' : 'bg-bg/70 border-border hover:border-gray-600'}">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-white flex items-center gap-1.5">
+              <span class="truncate">${car.name}</span>
+              ${isActive ? '<span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>' : ''}
             </div>
-            <div class="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-              <span class="font-mono text-gray-400 tracking-wide">VIN: <span class="text-gray-200">${car.vin || '—'}</span></span>
-              <span class="font-mono font-semibold text-gray-300">${formatNum(car.mileage)} км</span>
-            </div>
+            <div class="text-[11px] text-gray-400">${car.year} • ${car.engine || 'Двигун не вказано'}</div>
           </div>
-        `;
-      }).join('');
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${renderUaPlate(car.plate)}
+            ${canDelete ? `<button type="button" onclick="event.stopPropagation(); deleteCar('${car.id}')" title="Видалити авто" class="w-7 h-7 rounded-lg bg-surface2 hover:bg-red-500/20 border border-border hover:border-red-500/40 text-gray-400 hover:text-red-400 flex items-center justify-center transition active:scale-95">✕</button>` : ''}
+          </div>
+        </div>
+        <div class="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
+          <span class="font-mono text-gray-400 tracking-wide truncate">VIN: <span class="text-gray-200">${car.vin || '—'}</span></span>
+          <span class="font-mono font-semibold text-gray-300 shrink-0 ml-2">${formatNum(car.mileage)} км</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function deleteCar(id) {
+  if (state.cars.length <= 1) {
+    showToast('У гаражі має залишитися хоча б одне авто');
+    return;
+  }
+  const target = state.cars.find(c => c.id === id);
+  const label = target ? target.name : 'це авто';
+  if (!confirm(`Видалити «${label}» разом з усією історією обслуговування?`)) return;
+
+  state.cars = state.cars.filter(c => c.id !== id);
+  if (state.activeCarId === id) {
+    state.activeCarId = state.cars[0].id;
+  }
+  saveState();
+  renderGarageDrawer();
+  render();
+  showToast('Автомобіль видалено');
+}
     }
 
     function selectCar(id) {
